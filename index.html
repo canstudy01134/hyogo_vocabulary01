@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>はば単 英単語学習 1-500</title>
+    <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --accent-color: #888; /* カタカナ用の少し薄いグレー */
+            --test-color: #62b300;
+            --bg-color: #f0f2f5;
+            --border-color: #e9ecef;
+        }
+        body { font-family: 'Klee One', cursive; background-color: var(--bg-color); margin: 0; padding: 10px; color: #333; font-weight: 600; }
+        .container { max-width: 650px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; }
+        
+        .header { background: #fff; padding: 15px; border-bottom: 2px solid var(--primary-color); text-align: center; }
+        h1 { font-size: 1.1rem; margin: 0 0 10px 0; color: #2c3e50; font-weight: 600; line-height: 1.4; }
+        .current-range-badge { background: var(--primary-color); color: white; padding: 4px 12px; border-radius: 15px; font-size: 0.9rem; font-weight: bold; }
+        
+        .controls { display: flex; flex-direction: column; gap: 12px; padding: 15px; background: #fafafa; border-bottom: 1px solid var(--border-color); }
+        .nav-buttons { display: flex; justify-content: space-between; align-items: center; }
+        
+        button { padding: 8px 15px; border: none; border-radius: 6px; background-color: var(--primary-color); color: white; font-family: 'Klee One', cursive; font-weight: bold; cursor: pointer; }
+        button:disabled { background-color: #ccc; }
+
+        .interval-selector { display: flex; align-items: center; justify-content: center; gap: 5px; background: #eee; padding: 4px; border-radius: 10px; }
+        .interval-selector label { flex: 1; text-align: center; cursor: pointer; padding: 8px 2px; border-radius: 8px; transition: 0.2s; font-size: 0.8rem; }
+        .interval-selector input { display: none; }
+        .interval-selector input:checked + span { background: white; display: block; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); color: var(--primary-color); font-weight: bold; }
+
+        .test-mode-btn { background-color: var(--test-color); width: 100%; padding: 10px; font-size: 1rem; border-radius: 8px; color: white; transition: 0.2s; }
+        .test-mode-btn.active { background-color: #fff; color: var(--test-color); border: 2px solid var(--test-color); padding: 8px; }
+
+        .auto-play-btn { background-color: #e67e22; width: 100%; padding: 12px; font-size: 1.1rem; border-radius: 8px; border: none; color: white; font-family: 'Klee One', cursive; font-weight: bold; cursor: pointer; }
+        .auto-play-btn.playing { background-color: #d35400; }
+
+        .word-list { display: flex; flex-direction: column; }
+        .word-row { display: flex; align-items: center; padding: 12px 10px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+        .word-row.highlight { background-color: #fff9c4; border-left: 5px solid #e67e22; }
+
+        .num-col { flex: 0 0 40px; font-size: 0.85rem; color: #bbb; text-align: center; }
+        
+        .en-col { flex: 0 0 45%; padding-left: 10px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.1; }
+        .kana-text { font-size: 0.75rem; color: var(--accent-color); font-family: sans-serif; margin-bottom: 3px; letter-spacing: 0.02em; }
+        .word-text { font-size: 1.45rem; font-weight: bold; color: #000; display: block; }
+        
+        .ja-col { flex: 1; font-size: 1.05rem; font-weight: bold; color: #444; border-left: 2px solid #f0f0f0; padding-left: 15px; transition: color 0.2s; }
+        
+        .word-list.hide-ja .ja-col { color: transparent; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>はば単 英単語2500 (1～500)</h1>
+            <span id="rangeDisplay" class="current-range-badge">英単語 1 〜 25</span>
+        </div>
+        
+        <div class="controls">
+            <div class="nav-buttons">
+                <button id="prevBtn" onclick="changePage(-1)">前へ</button>
+                <span id="pageIndicator">Page 1 / 20</span>
+                <button id="nextBtn" onclick="changePage(1)">次へ</button>
+            </div>
+
+            <div class="interval-selector">
+                <label><input type="radio" name="interval" value="400"><span>次々に<br>(0.4s)</span></label>
+                <label><input type="radio" name="interval" value="800" checked><span>一つずつ<br>(0.8s)</span></label>
+                <label><input type="radio" name="interval" value="1200"><span>発音しながら<br>(1.2s)</span></label>
+            </div>
+
+            <button id="testModeBtn" class="test-mode-btn" onclick="toggleTestMode()">
+                日本語訳を隠す🙈
+            </button>
+
+            <button id="autoPlayBtn" class="auto-play-btn" onclick="toggleAutoPlay()">
+                ▶ 25単語を連続で聴く
+            </button>
+        </div>
+
+        <div id="wordList" class="word-list"></div>
+    </div>
+
+    <script>
+        const rawData = `many/ﾒﾆｰ/多く（の）、たくさん（の）|one/ﾜﾝ/１つ（の）、それ|best/ﾍﾞｽﾄ/最もよい|first/ﾌｧｰｽﾄ/最初に|right/ﾗｲﾄ/右（の、に）|second/ｾｶﾝﾄﾞ/２番目（の）|black/ﾌﾞﾗｯｸ/黒（の）|blue/ﾌﾞﾙｰ/青（の）|brown/ﾌﾞﾗｳﾝ/茶色（の）|cold/ｺｰﾙﾄﾞ/寒い、冷たい|eight/ｴｲﾄ/８（の）|eighteen/ｴｲﾃｨｰﾝ/１８（の）|eighty/ｴｲﾃｨ/８０（の）|eleven/ｲﾚｳﾞﾝ/１１（の）|English/ｲﾝｸﾞﾘｯｼｭ/英語（の）|favorite/ﾌｪｲｳﾞｧﾘｯﾄ/お気に入りの|fifteen/ﾌｨﾌﾃｨｰﾝ/１５（の）|fifty/ﾌｨﾌﾃｨ/５０（の）|five/ﾌｧｲｳﾞ/５（の）|forty/ﾌｫｰﾃｨ/４０（の）|four/ﾌｫｰ/４（の）|fourteen/ﾌｫｰﾃｨｰﾝ/１４（の）|fun/ﾌｧﾝ/おもしろい|future/ﾌｭｰﾁｬｰ/未来（の）|green/ｸﾞﾘｰﾝ/緑（の）|hundred/ﾊﾝﾄﾞﾚｯﾄﾞ/１００（の）|Japanese/ｼﾞｬﾊﾟﾆｰｽﾞ/日本の、日本語（の）|kind/ｶｲﾝﾄﾞ/親切な|light/ﾗｲﾄ/光、あかり|nine/ﾅｲﾝ/９（の）|nineteen/ﾅｲﾝﾃｨｰﾝ/１９（の）|ninety/ﾅｲﾝﾃｨ/９０（の）|orange/ｵﾚﾝｼﾞ/オレンジ（色の）|pink/ﾋﾟﾝｸ/ピンク色（の）|purple/ﾊﾟｰﾌﾟﾙ/紫色（の）|red/ﾚｯﾄﾞ/赤（の）|seven/ｾｳﾞﾝ/７（の）|seventeen/ｾｳﾞﾝﾃｨｰﾝ/１７（の）|seventy/ｾｳﾞﾝﾃｨ/７０（の）|six/ｼｯｸｽ/６（の）|sixteen/ｼｯｸｽﾃｨｰﾝ/１６（の）|sixty/ｼｯｸｽﾃｨ/６０（の）|sweet/ｽｳｨｰﾄ/甘い|ten/ﾃﾝ/１０（の）|third/ｻｰﾄﾞ/３番目（の）|thirteen/ｻｰﾃｨｰﾝ/１３（の）|thirty/ｻｰﾃｨ/３０（の）|three/ｽﾘｰ/３（の）|twelve/ﾄｩｴﾙｳﾞ/１２（の）|twenty/ﾄｩｴﾝﾃｨ/２０（の）|two/ﾄｩｰ/２つ（の）|white/ﾎﾜｲﾄ/白（の）|yellow/ｲｴﾛｰ/黄色（の）|zero/ｾﾞﾛ/０、ゼロ（の）|fish/ﾌｨｯｼｭ/魚|home/ﾎｰﾑ/家、家庭|afternoon/ｱﾌﾀﾇｰﾝ/午後|age/ｴｲｼﾞ/時代|April/ｴｲﾌﾟﾘﾙ/４月|August/ｵｰｶﾞｽﾄ/８月|bag/ﾊﾞｯｸﾞ/かばん、袋|ball/ﾎﾞｰﾙ/ボール、球|baseball/ﾍﾞｲｽﾎﾞｰﾙ/野球|basketball/ﾊﾞｽｹｯﾄﾎﾞｰﾙ/バスケットボール|bed/ﾍﾞｯﾄﾞ/ベッド、寝床|bike/ﾊﾞｲｸ/自転車|bird/ﾊﾞｰﾄﾞ/鳥|birthday/ﾊﾞｰｽﾃﾞｲ/誕生日|book/ﾌﾞｯｸ/本、書物|box/ﾎﾞｯｸｽ/箱|boy/ﾎﾞｰｲ/男の子、少年|breakfast/ﾌﾞﾚｯｸﾌｧｽﾄ/朝食|brother/ﾌﾞﾗｻﾞｰ/兄弟、兄、弟|bus/ﾊﾞｽ/バス|cake/ｹｲｸ/ケーキ|car/ｶｰ/車、乗用車|card/ｶｰﾄﾞ/カード、トランプ|cat/ｷｬｯﾄ/ネコ|chair/ﾁｪｱ/いす|city/ｼﾃｨ/市|class/ｸﾗｽ/授業、クラス|classroom/ｸﾗｽﾙｰﾑ/教室|clock/ｸﾛｯｸ/時計|color/ｶﾗｰ/色|computer/ｺﾝﾋﾟｭｰﾀｰ/コンピューター|cooking/ｸｯｷﾝｸﾞ/料理（すること）|country/ｶﾝﾄﾘｰ/国|cup/ｶｯﾌﾟ/カップ|day/ﾃﾞｲ/日、１日|December/ﾃﾞｨｾﾝﾊﾞｰ/１２月|desk/ﾃﾞｽｸ/机|dictionary/ﾃﾞｨｸｼｮﾅﾘｰ/辞書|dinner/ﾃﾞｨﾅｰ/夕食|dish/ﾃﾞｨｯｼｭ/料理、皿|doctor/ﾄﾞｸﾀｰ/医師、博士|dog/ﾄﾞｯｸﾞ/イヌ|door/ﾄﾞｱ/ドア|ear/ｲｱ/耳|egg/ｴｯｸﾞ/卵|evening/ｲｰｳﾞﾆﾝｸﾞ/夕方、晩|eye/ｱｲ/目|family/ﾌｧﾐﾘｰ/家族|father/ﾌｧｻﾞｰ/父、父親|February/ﾌｪﾌﾞﾙｱﾘｰ/２月|fishing/ﾌｨｯｼﾝｸﾞ/つり|flower/ﾌﾗﾜｰ/花|food/ﾌｰﾄﾞ/食べもの|football/ﾌｯﾄﾎﾞｰﾙ/アメフト|Friday/ﾌﾗｲﾃﾞｲ/金曜日|friend/ﾌﾚﾝﾄﾞ/友人、友達|game/ｹﾞｲﾑ/試合、ゲーム|girl/ｶﾞｰﾙ/女の子、少女|guitar/ｷﾞﾀｰ/ギター|gym/ｼﾞﾑ/体育館|hand/ﾊﾝﾄﾞ/手|head/ﾍｯﾄﾞ/頭|high school/ﾊｲｽｸｰﾙ/高校|homework/ﾎｰﾑﾜｰｸ/宿題|hospital/ﾎｽﾋﾟﾀﾙ/病院|hour/ｱﾜｰ/１時間|house/ﾊｳｽ/家、住宅|ice cream/ｱｲｽｸﾘｰﾑ/アイスクリーム|idea/ｱｲﾃﾞｨｱ/考え、アイデア|January/ｼﾞｬﾆｭｱﾘｰ/１月|Japan/ｼﾞｬﾊﾟﾝ/日本|July/ｼﾞｭﾗｲ/７月|June/ｼﾞｭｰﾝ/６月|letter/ﾚﾀｰ/手紙|library/ﾗｲﾌﾞﾗﾘｰ/図書館|lunch/ﾗﾝﾁ/昼食|man/ﾏﾝ/男性、男の人|March/ﾏｰﾁ/３月|math/ﾏｽ/数学|May/ﾒｲ/５月|milk/ﾐﾙｸ/牛乳|Monday/ﾏﾝﾃﾞｲ/月曜日|month/ﾏﾝｽ/月、ひと月|morning/ﾓｰﾆﾝｸﾞ/朝、午前|mother/ﾏｻﾞｰ/母、母親|mouth/ﾏｳｽ/口|Mr./ﾐｽﾀｰ/～さん（男性）|Ms./ﾐｽﾞ/～さん（女性）|museum/ﾐｭｰｼﾞｱﾑ/博物館、美術館|music/ﾐｭｰｼﾞｯｸ/音楽|newspaper/ﾆｭｰｽﾞﾍﾟｲﾊﾟｰ/新聞|night/ﾅｲﾄ/夜、晩|notebook/ﾉｰﾄﾌﾞｯｸ/ノート|November/ﾉｳﾞｪﾝﾊﾞｰ/１１月|nurse/ﾅｰｽ/看護師|nut/ﾅｯﾄ/木の実|October/ｵｸﾄｳﾊﾞｰ/１０月|paper/ﾍﾟｲﾊﾟｰ/紙|park/ﾊﾟｰｸ/公園、遊園地|P.E. (PE)/ﾋﾟｰｲｰ/体育|pencil/ﾍﾟﾝｼﾙ/鉛筆|people/ﾋﾟｰﾌﾟﾙ/人々、国民|phone/ﾌｫｰﾝ/電話（機）|piano/ﾋﾟｱﾉ/ピアノ|picture/ﾋﾟｸﾁｬｰ/写真、絵|pizza/ﾋﾟｻﾞ/ピザ|police/ﾎﾟﾘｰｽ/警察|post office/ﾎﾟｽﾄｵﾌｨｽ/郵便局|potato/ﾎﾟﾃｲﾄｳ/ジャガイモ|present/ﾌﾟﾚｾﾞﾝﾄ/贈り物|racket/ﾗｹｯﾄ/ラケット|reading/ﾘｰﾃﾞｨﾝｸﾞ/読むこと、読書|restaurant/ﾚｽﾄﾗﾝ/レストラン|restroom/ﾚｽﾄﾙｰﾑ/トイレ|river/ﾘｳﾞｧｰ/川|room/ﾙｰﾑ/部屋|sandwich/ｻﾝﾄﾞｳｨｯﾁ/サンドイッチ|Saturday/ｻﾀﾃﾞｲ/土曜日|school/ｽｸｰﾙ/学校|science/ｻｲｴﾝｽ/理科|sea/ｼｰ/海|September/ｾﾌﾟﾃﾝﾊﾞｰ/９月|shape/ｼｪｲﾌﾟ/形、姿|ship/ｼｯﾌﾟ/船|shirt/ｼｬﾂ/シャツ|shop/ｼｮｯﾌﾟ/店|shopping/ｼｮｯﾋﾟﾝｸﾞ/買い物|singer/ｼﾝｶﾞｰ/歌手|sister/ｼｽﾀｰ/姉妹|soccer/ｻｯｶｰ/サッカー|speech/ｽﾋﾟｰﾁ/演説、スピーチ|sport/ｽﾎﾟｰﾄ/スポーツ|spring/ｽﾌﾟﾘﾝｸﾞ/春|star/ｽﾀｰ/星|station/ｽﾃｲｼｮﾝ/駅|store/ｽﾄｱ/店|story/ｽﾄｰﾘｰ/物語、話|student/ｽﾃｭｰﾃﾞﾝﾄ/生徒|subject/ｻﾌﾞｼﾞｪｸﾄ/教科、話題|summer/ｻﾏｰ/夏|Sunday/ｻﾝﾃﾞｲ/日曜日|supermarket/ｽｰﾊﾟｰﾏｰｹｯﾄ/スーパー|swimming/ｽｳｨﾐﾝｸﾞ/水泳|table/ﾃｲﾌﾞﾙ/テーブル|table tennis/ﾃｲﾌﾞﾙﾃﾆｽ/卓球|taxi/ﾀｸｼｰ/タクシー|tea/ﾃｨｰ/茶、紅茶|teacher/ﾃｨｰﾁｬｰ/先生、教師|team/ﾃｨｰﾑ/チーム|telephone/ﾃﾚﾌｫﾝ/電話|tennis/ﾃﾆｽ/テニス|textbook/ﾃｷｽﾄﾌﾞｯｸ/教科書|thing/ｼﾝｸﾞ/物、事|Thursday/ｻｰｽﾞﾃﾞｲ/木曜日|time/ﾀｲﾑ/時刻、時間|tooth/ﾄｩｰｽ/歯|town/ﾀｳﾝ/町|train/ﾄﾚｲﾝ/電車|tree/ﾄｩﾘｰ/木|trip/ﾄﾘｯﾌﾟ/旅行|T-shirt/ﾃｨｰｼｬﾂ/Tシャツ|Tuesday/ﾁｭｰｽﾞﾃﾞｲ/火曜日|TV/ﾃｨｰｳﾞｨｰ/テレビ|umbrella/ｱﾝﾌﾞﾚﾗ/傘|vacation/ｳﾞｪｲｹｲｼｮﾝ/休暇、休み|vegetable/ｳﾞｪｼﾞﾀﾌﾞﾙ/野菜|violin/ｳﾞｧｲｵﾘﾝ/バイオリン|volleyball/ｳﾞｫﾚｲﾎﾞｰﾙ/バレーボール|volunteer/ｳﾞｫﾗﾝﾃｨｱ/ボランティア|wall/ｳｫｰﾙ/壁、塀|water/ｳｫｰﾀｰ/水|weather/ｳｪｻﾞｰ/天気|Wednesday/ｳｪﾝｽﾞﾃﾞｲ/水曜日|week/ｳｨｰｸ/週|window/ｳｨﾝﾄﾞｳ/窓|winter/ｳｨﾝﾀｰ/冬|woman/ｳｰﾏﾝ/女性|world/ﾜｰﾙﾄﾞ/世界|year/ｲｱ/年、１年|yen/ｴﾝ/円|zoo/ｽﾞｰ/動物園|robot/ﾛﾎﾞｯﾄ/ロボット|seafood/ｼｰﾌｰﾄﾞ/シーフード|shoe/ｼｭｰ/くつ|size/ｻｲｽﾞ/大きさ、サイズ|sun/ｻﾝ/太陽|thinking/ｼﾝｷﾝｸﾞ/考え、思考|trouble/ﾄﾗﾌﾞﾙ/面倒、困難|video/ｳﾞｨﾃﾞｨｵ/ビデオ|video game/ｳﾞｨﾃﾞｨｵｹﾞｲﾑ/テレビゲーム|address/ｱﾄﾞﾚｽ/住所|airport/ｴｱﾎﾟｰﾄ/空港|America/ｱﾒﾘｶ/アメリカ|Asia/ｴｲｼﾞｬ/アジア|aunt/ｱﾝﾄ/おばさん|baby/ﾍﾞｲﾋﾞｰ/赤ちゃん|bank/ﾊﾞﾝｸ/銀行|bathroom/ﾊﾞｽﾙｰﾑ/浴室|camera/ｷｬﾒﾗ/カメラ|Canada/ｶﾅﾀﾞ/カナダ|CD/ｼｰﾃﾞｨｰ/CD|cellphone/ｾﾙﾌｫﾝ/携帯電話|China/ﾁｬｲﾅ/中国|communication/ｺﾐｭﾆｹｲｼｮﾝ/通信、意思疎通|culture/ｶﾙﾁｬｰ/習慣、文化|dad/ﾀﾞｯﾄﾞ/パパ、お父さん|danger/ﾃﾞｲﾝｼﾞｬｰ/危険|degree/ﾃﾞｨｸﾞﾘｰ/度（温度等）|diary/ﾀﾞｲｱﾘｰ/日記|Dr./ﾄﾞｸﾀｰ/～先生、～博士|earth/ｱｰｽ/地球|earthquake/ｱｰｽｸｳｪｲｸ/地震|example/ｲｸﾞｻﾞﾝﾌﾟﾙ/例、実例|farm/ﾌｧｰﾑ/農場|fever/ﾌｨｰｳﾞｧｰ/（病気の）熱|forest/ﾌｫﾚｽﾄ/森|France/ﾌﾗﾝｽ/フランス|gift/ｷﾞﾌﾄ/贈り物|glass/ｸﾞﾗｽ/コップ|junior high school/ｼﾞｭﾆｱﾊｲｽｸｰﾙ/中学校|kitchen/ｷｯﾁﾝ/台所|language/ﾗﾝｸﾞｳｨｯｼﾞ/言語、言葉|song/ｿﾝｸﾞ/歌|ticket/ﾃｨｷｯﾄ/切符、チケット|village/ｳﾞｨﾚｯｼﾞ/村|here/ﾋｱ/ここ（に）|left/ﾚﾌﾄ/左（へ）|now/ﾅｳ/今（は）|then/ｾﾞﾝ/その時|please/ﾌﾟﾘｰｽﾞ/どうぞ|ago/ｱｺﾞｰ/～前に|always/ｵｰﾙｳｪｲｽﾞ/いつも|how/ﾊｳ/どんな方法で|just/ｼﾞｬｽﾄ/ちょうど|not/ﾉｯﾄ/～でない|o'clock/ｵｸﾛｯｸ/～時|often/ｵﾌﾝ/しばしば|out/ｱｳﾄ/外へ|really/ﾘｱﾘｰ/本当に|sometimes/ｻﾑﾀｲﾑｽﾞ/ときどき|together/ﾄｩｹﾞｻﾞｰ/いっしょに|too/ﾄｩｰ/～もまた|usually/ﾕｰｼﾞｭｱﾘｰ/ふつう|very/ｳﾞｪﾘｰ/とても|where/ｳｪｱ/どこに|why/ﾎﾜｲ/なぜ|yes/ｲｴｽ/はい|p.m./ﾋﾟｰｴﾑ/午後|slowly/ｽﾛｳﾘｰ/ゆっくりと|soon/ｽｰﾝ/すぐに|there/ｾﾞｱ/そこに|drink/ﾄﾞﾘﾝｸ/飲む|help/ﾍﾙﾌﾟ/手伝う、助ける|need/ﾆｰﾄﾞ/必要とする|practice/ﾌﾟﾗｸﾃｨｽ/練習する|stay/ｽﾃｲ/滞在する|stop/ｽﾄｯﾌﾟ/止める、やめる|study/ｽﾀﾃﾞｨ/勉強する|surprise/ｻﾌﾟﾗｲｽﾞ/驚かす|thank/ｻﾝｸ/感謝する|visit/ｳﾞｨｼﾞｯﾄ/訪問する|walk/ｳｫｰｸ/歩く|watch/ﾜｯﾁ/見る|like/ﾗｲｸ/～が好きである|did/ﾃﾞｨﾄﾞ/doの過去形|does/ﾀﾞｽﾞ/doの3単現|has/ﾊｽﾞ/haveの3単現|have/ﾊｳﾞ/持っている|clean/ｸﾘｰﾝ/掃除する|welcome/ｳｪﾙｶﾑ/歓迎する|am/ｱﾑ/～である,いる|are/ｱｰ/～である,いる|arrive/ｱﾗｲｳﾞ/到着する|ask/ｱｽｸ/たずねる|be/ﾋﾞｰ/～である,いる|become/ﾋﾞｶﾑ/～になる|begin/ﾋﾞｷﾞﾝ/始まる|believe/ﾋﾞﾘｰｳﾞ/信じる|build/ﾋﾞﾙﾄﾞ/建てる|buy/ﾊﾞｲ/買う|call/ｺｰﾙ/呼ぶ|come/ｶﾑ/来る|cook/ｸｯｸ/料理する|do/ﾄﾞｩｰ/～する|draw/ﾄﾞﾛｰ/（絵を）かく|eat/ｲｰﾄ/食べる|enjoy/ｴﾝｼﾞｮｲ/楽しむ|excuse/ｲｸｽｷｭｰｽﾞ/許す|finish/ﾌｨﾆｯｼｭ/終わらせる|get/ｹﾞｯﾄ/手に入れる|go/ｺﾞｰ/行く|hear/ﾋｱ/聞こえる|is/ｲｽﾞ/～である,いる|join/ｼﾞｮｲﾝ/参加する|know/ﾉｳ/知っている|let's/ﾚｯﾂ/～しましょう|listen/ﾘｽﾝ/聞く|live/ﾘｳﾞ/住んでいる|look/ﾙｯｸ/見る|make/ﾒｲｸ/作り|meet/ﾐｰﾄ/会う|play/ﾌﾟﾚｲ/（競技を）する|prepare/ﾌﾟﾘﾍﾟｱ/準備をする|read/ﾘｰﾄﾞ/読む|run/ﾗﾝ/走る|say/ｾｲ/言う|see/ｼｰ/見る、会う|sing/ｼﾝｸﾞ/歌う|sit/ｼｯﾄ/座る|speak/ｽﾋﾟｰｸ/話す|start/ｽﾀｰﾄ/始める|swim/ｽｳｨﾑ/泳ぐ|take/ﾃｲｸ/取る、連れて行く|talk/ﾄｰｸ/話す|teach/ﾃｨｰﾁ/教える|tell/ﾃﾙ/言う、教える|think/ｼﾝｸ/考える|try/ﾄﾗｲ/試す|use/ﾕｰｽﾞ/使う|want/ｳｫﾝﾄ/ほしい|was/ﾜｽﾞ/～であった|were/ﾜｰ/～であった|write/ﾗｲﾄ/書く|paint/ﾍﾟｲﾝﾄ/（絵を）かく|all/ｵｰﾙ/すべて（の）|that/ｻﾞｯﾄ/それ、あれ|some/ｻﾑ/いくつか（の）|these/ｼﾞｰｽﾞ/これら（の）|this/ｼﾞｽ/これ,この|those/ｿﾞｳｽﾞ/それら,あれら|what/ﾎﾜｯﾄ/何|which/ｳｨｯﾁ/どちら（の）|everyone/ｴｳﾞﾘﾜﾝ/みんな|he/ﾋｰ/彼は|her/ﾊｰ/彼女の、彼女を|hers/ﾊｰｽﾞ/彼女のもの|him/ﾋﾑ/彼を|his/ﾋｽﾞ/彼の（もの）|I/ｱｲ/私は|it/ｲｯﾄ/それ（は）|me/ﾐｰ/私を|mine/ﾏｲﾝ/私のもの|my/ﾏｲ/私の|our/ｱﾜ/私たちの|ours/ｱﾜｽﾞ/私たちのもの|she/ｼｰ/彼女は|something/ｻﾑｼﾝｸﾞ/何か|their/ｾﾞｱ/彼らの|theirs/ｾﾞｱｽﾞ/彼らのもの|them/ｾﾞﾑ/彼らを|they/ｾﾞｲ/彼らは|us/ｱｽ/私たちを|we/ｳｨｰ/私たちは|who/ﾌｰ/だれ|whose/ﾌｰｽﾞ/だれの|you/ﾕｰ/あなたは|your/ﾕｱ/あなたの|yours/ﾕｱｽﾞ/あなたのもの|anything/ｴﾆｼﾝｸﾞ/何でも|everything/ｴｳﾞﾘｼﾝｸﾞ/すべて|about/ｱﾊﾞｳﾄ/～について|on/ｵﾝ/～に|over/ｵｰｳﾞｧ/～を超えて|up/ｱｯﾌﾟ/上へ|around/ｱﾗｳﾝﾄﾞ/～のまわりに|before/ﾋﾞﾌｫｱ/～の前に|until/ｱﾝﾃｨﾙ/～まで|at/ｱｯﾄ/～に、で|by/ﾊﾞｲ/～によって|for/ﾌｫｰ/～のために|from/ﾌﾛﾑ/～から|in/ｲﾝ/～の中に|of/ｵｳﾞ/～の|to/ﾄｩｰ/～へ、に|under/ｱﾝﾀﾞｰ/～の下に|with/ｳｨｽﾞ/～といっしょに|near/ﾆｱ/～の近くに|so/ｿｳ/とても|when/ﾎｳｪﾝ/いつ|and/ｱﾝﾄﾞ/そして|because/ﾋﾞｺｰｽﾞ/～だから|but/ﾊﾞｯﾄ/しかし|if/ｲﾌ/もし～ならば|or/ｵｱ/または|can/ｷｬﾝ/～できる|must/ﾏｽﾄ/しなければならない|should/ｼｭｯﾄﾞ/～すべきである|will/ｳｨﾙ/～でしょう|well/ｳｪﾙ/うまく、健康で|early/ｱｰﾘｰ/早い、早く|fast/ﾌｧｽﾄ/速い、速く|hard/ﾊｰﾄﾞ/難しい、熱心に|long/ﾛﾝｸﾞ/長い|much/ﾏｯﾁ/たくさんの|next/ﾈｸｽﾄ/次の|no/ﾉｳ/いいえ|only/ｵｳﾝﾘｰ/～だけ|OK/ｵｰｹｲ/よろしい|sorry/ｿｰﾘｰ/申し訳ない|beautiful/ﾋﾞｭｰﾃｨﾌﾙ/美しい|big/ﾋﾞｯｸﾞ/大きな|busy/ﾋﾞｼﾞｰ/忙しい|cool/ｸｰﾙ/涼しい|cute/ｷｭｰﾄ/かわいい|delicious/ﾃﾞｨﾘｼｬｽ/おいしい|different/ﾃﾞｨﾌｧﾚﾝﾄ/違った|difficult/ﾃﾞｨﾌｨｶﾙﾄ/難しい|easy/ｲｰｼﾞｰ/簡単な|excited/ｲｸｻｲﾃｨｯﾄﾞ/興奮した|famous/ﾌｪｲﾏｽ/有名な|few/ﾌｭｰ/少数の|full/ﾌﾙ/いっぱいの|good/ｸﾞｯﾄﾞ/よい|happy/ﾊｯﾋﾟｰ/幸せな|hot/ﾎｯﾄ/暑い、熱い|hungry/ﾊﾝｸﾞﾘｰ/空腹の|important/ｲﾝﾎﾟｰﾀﾝﾄ/重要な|interesting/ｲﾝﾀﾚｽﾃｨﾝｸﾞ/おもしろい|junior/ｼﾞｭﾆｱ/下位の|necessary/ﾈｾｻﾘｰ/必要な|new/ﾆｭｰ/新しい|nice/ﾅｲｽ/すてきな|old/ｵｰﾙﾄﾞ/古い、～歳で|popular/ﾎﾟﾋﾟｭﾗｰ/人気のある|rainy/ﾚｲﾆｰ/雨の|sad/ｻｯﾄﾞ/悲しい|short/ｼｮｰﾄ/短い、背が低い|sick/ｼｯｸ/病気の|slow/ｽﾛｳ/遅い|small/ｽﾓｰﾙ/小さい|snowy/ｽﾉｳｨ/雪の|sunny/ｻﾆｰ/晴れた|surprised/ｻﾌﾟﾗｲｽﾞﾄﾞ/驚いて|tall/ﾄｰﾙ/背が高い|tired/ﾀｲｱｰﾄﾞ/疲れて|useful/ﾕｰｽﾌﾙ/役に立つ|young/ﾔﾝｸﾞ/若い|thirsty/ｻｰｽﾃｨ/のどがかわいた|hello/ﾊﾛｰ/こんにちは|hi/ﾊｲ/こんにちは|oh/ｵｳ/おお|bye/ﾊﾞｲ/さようなら|hey/ﾍｲ/ねえ|wow/ﾜｳ/わあ|a (an)/ｱ/１つの|the/ｻﾞ/その`;
+
+        const words = rawData.split('|').map(item => {
+            const [en, kana, ja] = item.split('/');
+            return { en, kana, ja };
+        });
+
+        let currentPage = 0;
+        const pageSize = 25;
+        const startIndex = 1; 
+        let isAutoPlaying = false;
+        let isTestMode = false;
+
+        function renderWords() {
+            stopAutoPlay();
+            const list = document.getElementById('wordList');
+            list.innerHTML = '';
+            const start = currentPage * pageSize;
+            const end = Math.min(start + pageSize, words.length);
+            const pageWords = words.slice(start, end);
+
+            document.getElementById('rangeDisplay').innerText = `英単語 ${start + startIndex} 〜 ${start + startIndex + (end - start) - 1}`;
+            pageWords.forEach((word, index) => {
+                const globalIndex = start + startIndex + index;
+                const row = document.createElement('div');
+                row.className = 'word-row';
+                row.id = `word-${index}`;
+                row.onclick = () => { stopAutoPlay(); speak(word.en); };
+                row.innerHTML = `
+                    <div class="num-col">${globalIndex}</div>
+                    <div class="en-col">
+                        <span class="kana-text">${word.kana}</span>
+                        <span class="word-text">${word.en}</span>
+                    </div>
+                    <div class="ja-col">${word.ja}</div>
+                `;
+                list.appendChild(row);
+            });
+            document.getElementById('pageIndicator').innerText = `Page ${currentPage + 1} / ${Math.ceil(words.length / pageSize)}`;
+            document.getElementById('prevBtn').disabled = currentPage === 0;
+            document.getElementById('nextBtn').disabled = end >= words.length;
+            window.scrollTo(0,0);
+        }
+
+        function changePage(step) {
+            currentPage += step;
+            renderWords();
+        }
+
+        function toggleTestMode() {
+            isTestMode = !isTestMode;
+            const btn = document.getElementById('testModeBtn');
+            const list = document.getElementById('wordList');
+            if (isTestMode) {
+                list.classList.add('hide-ja');
+                btn.classList.add('active');
+                btn.innerText = "日本語訳を表示する👀";
+            } else {
+                list.classList.remove('hide-ja');
+                btn.classList.remove('active');
+                btn.innerText = "日本語訳を隠す🙈";
+            }
+        }
+
+        function speak(text, onEndCallback = null) {
+            const uttr = new SpeechSynthesisUtterance();
+            // 音声合成用に不要な表記を除去
+            uttr.text = text.replace("P.E. (PE)", "P.E.").replace("a (an)", "a");
+            uttr.lang = 'en-US';
+            uttr.rate = 0.95;
+            if (onEndCallback) uttr.onend = onEndCallback;
+            speechSynthesis.cancel();
+            speechSynthesis.speak(uttr);
+        }
+
+        async function toggleAutoPlay() {
+            if (isAutoPlaying) { stopAutoPlay(); return; }
+            isAutoPlaying = true;
+            const btn = document.getElementById('autoPlayBtn');
+            btn.classList.add('playing');
+            btn.innerText = `■ 停止する`;
+            const start = currentPage * pageSize;
+            const end = Math.min(start + pageSize, words.length);
+            for (let i = 0; i < (end - start); i++) {
+                if (!isAutoPlaying) break;
+                const interval = parseInt(document.querySelector('input[name="interval"]:checked').value);
+                document.querySelectorAll('.word-row').forEach(r => r.classList.remove('highlight'));
+                const currentRow = document.getElementById(`word-${i}`);
+                if (currentRow) {
+                    currentRow.classList.add('highlight');
+                    currentRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                await new Promise(resolve => speak(words[start + i].en, () => setTimeout(resolve, interval)));
+            }
+            stopAutoPlay();
+        }
+
+        function stopAutoPlay() {
+            isAutoPlaying = false;
+            speechSynthesis.cancel();
+            const btn = document.getElementById('autoPlayBtn');
+            if(btn) { btn.classList.remove('playing'); btn.innerText = `▶ 25単語を連続で聴く`; }
+            document.querySelectorAll('.word-row').forEach(r => r.classList.remove('highlight'));
+        }
+
+        renderWords();
+    </script>
+</body>
+</html>
