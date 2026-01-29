@@ -155,7 +155,7 @@
             // 音声合成用に不要な表記を除去
             uttr.text = text.replace("P.E. (PE)", "P.E.").replace("a (an)", "a");
             uttr.lang = 'en-US';
-            uttr.rate = 0.95;
+            uttr.rate = 0.77; // 読み上げ速度
             if (onEndCallback) uttr.onend = onEndCallback;
             speechSynthesis.cancel();
             speechSynthesis.speak(uttr);
