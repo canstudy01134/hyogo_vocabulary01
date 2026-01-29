@@ -8,7 +8,7 @@
     <style>
         :root {
             --primary-color: #4a90e2;
-            --accent-color: #888; /* カタカナ用の少し薄いグレー */
+            --accent-color: #888;
             --test-color: #62b300;
             --bg-color: #f0f2f5;
             --border-color: #e9ecef;
@@ -155,7 +155,7 @@
             // 音声合成用に不要な表記を除去
             uttr.text = text.replace("P.E. (PE)", "P.E.").replace("a (an)", "a");
             uttr.lang = 'en-US';
-            uttr.rate = 0.77; // 読み上げ速度
+            uttr.rate = 0.75; // 読み上げ速度
             if (onEndCallback) uttr.onend = onEndCallback;
             speechSynthesis.cancel();
             speechSynthesis.speak(uttr);
